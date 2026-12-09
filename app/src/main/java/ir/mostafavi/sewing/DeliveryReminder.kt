@@ -116,18 +116,22 @@ object DeliveryReminderScheduler {
 
     private fun requestCode(id: Long, kind: Int): Int = ((id % 1_000_000_000L) * 2 + kind).toInt()
 
-    private fun jalaliDateAt(value: String, hour: Int): Long {
-        val parts = value.split('/').map { it.toInt() }
-        return PersianCalendar().apply {
-            clear()
-            set(PersianCalendar.YEAR, parts[0])
-            set(PersianCalendar.MONTH, parts[1] - 1)
-            set(PersianCalendar.DAY_OF_MONTH, parts[2])
-            set(PersianCalendar.HOUR_OF_DAY, hour)
-            set(PersianCalendar.MINUTE, 0)
-            set(PersianCalendar.SECOND, 0)
-            set(PersianCalendar.MILLISECOND, 0)
-        }.timeInMillis
+  private fun jalaliDateAt(value: String, hour: Int): Long {
+    val parts = value.split('/').map { it.toInt() }
+
+    return Calendar.getInstance(
+        android.icu.util.TimeZone.getDefault(),
+        ULocale("fa_IR@calendar=persian")
+    ).apply {
+        clear()
+        set(Calendar.YEAR, parts[0])
+        set(Calendar.MONTH, parts[1] - 1)
+        set(Calendar.DAY_OF_MONTH, parts[2])
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
     }
 
     internal fun showNotification(context: Context, intent: Intent) {
