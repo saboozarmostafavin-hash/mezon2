@@ -2,9 +2,9 @@
 package ir.mostafavi.sewing.data
 
 import android.icu.util.Calendar
+import android.icu.util.TimeZone
 import android.icu.util.ULocale
 import java.util.Locale
-import java.util.TimeZone
 
 /**
  * Jalali date utilities.
@@ -36,10 +36,8 @@ object JalaliDate {
             when (ch) {
                 in '۰'..'۹' ->
                     ('0'.code + ch.code - '۰'.code).toChar()
-
                 in '٠'..'٩' ->
                     ('0'.code + ch.code - '٠'.code).toChar()
-
                 else -> ch
             }
         }.joinToString("")
@@ -62,16 +60,13 @@ object JalaliDate {
             else -> if (isLeapYear(year)) 30 else 29
         }
 
-        if (day !in 1..maxDay) {
-            return null
-        }
+        if (day !in 1..maxDay) return null
 
         return formatDate(year, month, day)
     }
 
     fun isLeapYear(jy: Int): Boolean {
         val calendar = newCalendar()
-
         calendar.clear()
         calendar.set(Calendar.YEAR, jy)
         calendar.set(Calendar.MONTH, 11)
