@@ -8,7 +8,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.icu.util.PersianCalendar
+import android.icu.util.Calendar
+import android.icu.util.ULocale
 import androidx.core.app.NotificationCompat
 import ir.mostafavi.sewing.data.AppDatabase
 import ir.mostafavi.sewing.data.Garment
