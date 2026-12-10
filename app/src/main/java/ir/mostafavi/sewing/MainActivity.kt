@@ -1,4 +1,4 @@
-package ir.mostafavi.sewing
+   package ir.mostafavi.sewing
 
 import android.os.Bundle
 import android.net.Uri
@@ -317,6 +317,7 @@ class MainActivity : ComponentActivity() {
                             stageHistory = stageHistory,
                             repairs = repairs,
                             repairPayments = repairPayments,
+                            repairExpenses = repairExpenses,
                             customerMeasurements = customerMeasurements,
                             modifier = Modifier.padding(padding)
                         )
@@ -444,6 +445,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun newPersianCalendar(
+    timeZone: android.icu.util.TimeZone = android.icu.util.TimeZone.getDefault()
+): android.icu.util.Calendar {
+    return android.icu.util.Calendar.getInstance(
+        timeZone,
+        android.icu.util.ULocale("fa_IR@calendar=persian")
+    )
+}
+
 @Composable
 private fun WorkCalendarScreen(
     orders: List<SewingOrder>,
@@ -451,7 +461,6 @@ private fun WorkCalendarScreen(
     customers: List<Customer>,
     modifier: Modifier = Modifier
 ) {
-    val persian = remember { android.icu.util.PersianCalendar() }
     var monthOffset by remember { mutableIntStateOf(0) }
     var selectedDate by remember { mutableStateOf(JalaliDate.today()) }
     val context = LocalContext.current
@@ -459,7 +468,7 @@ private fun WorkCalendarScreen(
     var dailyCapacityText by remember { mutableStateOf(capacityPrefs.getInt("daily_limit", 4).toString()) }
     val dailyCapacity = dailyCapacityText.toIntOrNull()?.coerceIn(1, 50) ?: 4
     val monthCalendar = remember(monthOffset) {
-        (persian.clone() as android.icu.util.PersianCalendar).apply {
+        newPersianCalendar().apply {
             set(android.icu.util.Calendar.DAY_OF_MONTH, 1)
             add(android.icu.util.Calendar.MONTH, monthOffset)
         }
@@ -1141,9 +1150,11 @@ private fun JalaliDatePickerField(
         val maxDay = if (month <= 6) 31 else if (month <= 11) 30 else if (JalaliDate.isLeapYear(year)) 30 else 29
         val safeDay = day.coerceAtMost(maxDay)
         val firstWeekday = remember(year, month) {
-            val cal = android.icu.util.PersianCalendar().apply {
+            val cal = newPersianCalendar().apply {
                 clear()
-                set(year, month - 1, 1)
+                set(android.icu.util.Calendar.YEAR, year)
+                set(android.icu.util.Calendar.MONTH, month - 1)
+                set(android.icu.util.Calendar.DAY_OF_MONTH, 1)
             }
             // Persian week layout starts on Saturday.
             cal.get(android.icu.util.Calendar.DAY_OF_WEEK) % 7
@@ -2218,7 +2229,9 @@ private fun jalaliDaysUntil(date: String): Int? {
     return runCatching {
         fun millis(value: String): Long {
             val parts = value.split("/").map { it.toInt() }
-            val calendar = android.icu.util.PersianCalendar(java.util.TimeZone.getTimeZone("UTC")).apply {
+            val calendar = newPersianCalendar(
+                android.icu.util.TimeZone.getTimeZone("UTC")
+            ).apply {
                 clear()
                 set(android.icu.util.Calendar.YEAR, parts[0])
                 set(android.icu.util.Calendar.MONTH, parts[1] - 1)
@@ -2241,6 +2254,7 @@ private fun ReportsScreen(
     stageHistory: List<GarmentStageHistory>,
     repairs: List<RepairOrder>,
     repairPayments: List<RepairPayment>,
+    repairExpenses: List<RepairExpense>,
     customerMeasurements: List<CustomerMeasurement>,
     modifier: Modifier = Modifier
 ) {
@@ -2745,6 +2759,7 @@ private fun OcrScreen(
     var orderTitle by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var dueDate by remember { mutableStateOf("") }
+    var wage by remember { mutableStateOf("") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
@@ -2846,3 +2861,4 @@ private fun String.toEnglishDigits(): String = map { ch ->
         else -> ch
     }
 }.joinToString("")
+ 
