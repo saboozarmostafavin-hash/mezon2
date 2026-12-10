@@ -27,13 +27,12 @@ jobs:
 
       - name: Build Android APK
         run: |
-          cd app
           chmod +x gradlew
           ./gradlew assembleDebug
 
       - name: Upload APK to Repository
         run: |
-          cp app/app/build/outputs/apk/debug/app-debug.apk ./app-debug.apk || cp app/build/outputs/apk/debug/app-debug.apk ./app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ./app-debug.apk
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add app-debug.apk
