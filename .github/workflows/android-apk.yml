@@ -27,8 +27,7 @@ jobs:
 
       - name: Build Android APK
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle assembleDebug
 
       - name: Upload APK to Repository
         run: |
