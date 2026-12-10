@@ -4,35 +4,28 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
-
 android {
     namespace = "ir.mostafavi.sewing"
     compileSdk = 35
-
     defaultConfig {
         applicationId = "ir.mostafavi.sewing"
         minSdk = 26
         targetSdk = 35
-        versionCode = 55
-        versionName = "0.55.0"
+        versionCode = 60
+        versionName = "0.60.0"
     }
+    buildFeatures { compose = true }
 
-    buildFeatures {
-        compose = true
-    }
-
-    // تنظیم Java روی نسخه 17
+    // Keep Java bytecode and Kotlin/KSP JVM targets aligned.
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // تنظیم Kotlin روی نسخه 17
     kotlinOptions {
         jvmTarget = "17"
     }
 }
-
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.10.0")

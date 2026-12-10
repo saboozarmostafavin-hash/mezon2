@@ -38,7 +38,8 @@ data class Garment(
     /** Individual sewing wage for this garment; order wage is the sum of its garments. */
     @ColumnInfo(defaultValue = "0") val wageToman: Long = 0,
     @ColumnInfo(defaultValue = "''") val firstFittingDateJalali: String = "",
-    @ColumnInfo(defaultValue = "''") val secondFittingDateJalali: String = ""
+    @ColumnInfo(defaultValue = "''") val secondFittingDateJalali: String = "",
+    val photoUri: String? = null
 )
 
 @Entity(tableName = "payments")
@@ -169,7 +170,8 @@ data class GarmentDraft(
     val name: String = "",
     val fabric: String = "",
     val details: String = "",
-    val wageToman: String = ""
+    val wageToman: String = "",
+    val photoUri: String? = null
 )
 
 /** Customer-specific, user-defined body measurement. */
@@ -186,6 +188,20 @@ data class CustomerMeasurement(
 )
 
 
+
+/** Shared field definition for a garment type; values remain customer-specific. */
+@Entity(
+    tableName = "measurement_templates",
+    indices = [Index(value = ["garmentType", "measurementName"], unique = true)]
+)
+data class MeasurementTemplate(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val garmentType: String,
+    val measurementName: String,
+    val unit: String = "سانتی‌متر",
+    val sortOrder: Int = 0,
+    val createdAt: Long = System.currentTimeMillis()
+)
 
 /** Immutable copy of customer measurements captured when an order is created. */
 @Entity(tableName = "order_measurement_snapshots")

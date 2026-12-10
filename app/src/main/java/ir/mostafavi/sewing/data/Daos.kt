@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.OnConflictStrategy
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -183,6 +184,19 @@ interface CustomerMeasurementDao {
     suspend fun deleteById(id: Long)
     @Query("DELETE FROM customer_measurements WHERE customerId = :customerId")
     suspend fun deleteForCustomer(customerId: Long)
+}
+
+
+@Dao
+interface MeasurementTemplateDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(template: MeasurementTemplate): Long
+
+    @Query("SELECT * FROM measurement_templates ORDER BY garmentType, sortOrder, id")
+    fun observeAll(): Flow<List<MeasurementTemplate>>
+
+    @Query("SELECT * FROM measurement_templates WHERE garmentType = :garmentType ORDER BY sortOrder, id")
+    suspend fun getForGarmentType(garmentType: String): List<MeasurementTemplate>
 }
 
 
