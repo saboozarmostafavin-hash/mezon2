@@ -1,4 +1,4 @@
-   package ir.mostafavi.sewing
+package ir.mostafavi.sewing
 
 import android.os.Bundle
 import android.net.Uri
@@ -617,28 +617,43 @@ private fun CustomerScreen(
         val uri = result.data?.data
         if (result.resultCode == android.app.Activity.RESULT_OK && uri != null) {
             runCatching {
+                var pickedName = ""
+                var pickedPhone = ""
                 context.contentResolver.query(
                     uri,
-                    arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                    arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME),
                     null, null, null
-                )?.use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        val pickedName = cursor.getString(0).orEmpty().trim()
-                        val pickedPhone = cursor.getString(1).orEmpty().trim()
-                        val normalized = pickedPhone.filter(Char::isDigit).takeLast(10)
-                        val duplicate = customers.firstOrNull { it.phone.filter(Char::isDigit).takeLast(10) == normalized && normalized.isNotBlank() }
-                        if (duplicate != null) {
-                            editing = duplicate
-                            editName = pickedName.ifBlank { duplicate.fullName }
-                            editPhone = pickedPhone
-                            contactMessage = "این شماره قبلاً ثبت شده است؛ اطلاعات مشتری برای به‌روزرسانی باز شد."
-                        } else {
-                            name = pickedName
-                            phone = pickedPhone
-                            contactMessage = "مخاطب انتخاب شد؛ برای افزودن به مشتریان، ذخیره را بزنید."
+                )?.use { contactCursor ->
+                    if (contactCursor.moveToFirst()) {
+                        val contactId = contactCursor.getString(0)
+                        pickedName = contactCursor.getString(1).orEmpty().trim()
+                        context.contentResolver.query(
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                            arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
+                            "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
+                            arrayOf(contactId),
+                            "${ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY} DESC, ${ContactsContract.CommonDataKinds.Phone.IS_PRIMARY} DESC"
+                        )?.use { phoneCursor ->
+                            if (phoneCursor.moveToFirst()) pickedPhone = phoneCursor.getString(0).orEmpty().trim()
                         }
                     }
                 }
+                if (pickedName.isNotBlank()) {
+                    val normalized = pickedPhone.filter(Char::isDigit).takeLast(10)
+                    val duplicate = customers.firstOrNull {
+                        normalized.isNotBlank() && it.phone.filter(Char::isDigit).takeLast(10) == normalized
+                    }
+                    if (duplicate != null) {
+                        editing = duplicate
+                        editName = pickedName.ifBlank { duplicate.fullName }
+                        editPhone = pickedPhone
+                        contactMessage = "این شماره قبلاً ثبت شده است؛ اطلاعات مشتری برای به‌روزرسانی باز شد."
+                    } else {
+                        name = pickedName
+                        phone = pickedPhone
+                        contactMessage = if (pickedPhone.isBlank()) "مخاطب انتخاب شد؛ برای او شماره تلفنی ثبت نشده است." else "مخاطب انتخاب شد؛ برای افزودن به مشتریان، ذخیره را بزنید."
+                    }
+                } else contactMessage = "اطلاعات مخاطب خوانده نشد."
             }.onFailure { contactMessage = "خواندن اطلاعات مخاطب انجام نشد." }
         }
     }
@@ -667,7 +682,7 @@ private fun CustomerScreen(
         OutlinedTextField(name, { name = it }, label = { Text("نام و نام خانوادگی") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(phone, { phone = it }, label = { Text("شماره تماس") }, modifier = Modifier.fillMaxWidth())
         OutlinedButton(
-            onClick = { contactPicker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) },
+            onClick = { contactPicker.launch(Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI)) },
             modifier = Modifier.fillMaxWidth()
         ) { Text("انتخاب / همگام‌سازی از مخاطبین گوشی") }
         if (contactMessage.isNotBlank()) Text(contactMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
@@ -911,7 +926,7 @@ private fun OrderScreen(
     var historyTarget by remember { mutableStateOf<SewingOrder?>(null) }
     val context = LocalContext.current
     val customerName = customers.firstOrNull { it.id == selectedId }?.fullName ?: "انتخاب مشتری"
-    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("ثبت سفارش جدید", style = MaterialTheme.typography.titleLarge)
         Box {
             OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text(customerName) }
@@ -983,8 +998,8 @@ private fun OrderScreen(
         }
         Divider()
         Text("سفارش‌های ثبت‌شده: ${orders.size}")
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(orders) { order ->
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            orders.forEach { order ->
                 val customer = customers.firstOrNull { it.id == order.customerId }?.fullName ?: "مشتری"
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
@@ -2861,4 +2876,3 @@ private fun String.toEnglishDigits(): String = map { ch ->
         else -> ch
     }
 }.joinToString("")
- 
